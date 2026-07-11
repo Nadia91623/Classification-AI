@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Data Classification | DecodeLabs</title>
+    <!-- Tailwind CSS for Dark Theme -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for Graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Papa Parse for CSV Upload -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- ML.js for Algorithms -->
+    <script src="https://cdn.jsdelivr.net/npm/ml-knn@4.0.0/dist/ml-knn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/ml-logistic-regression@3.0.0/dist/ml-logistic-regression.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: { 900: '#0d1117', 800: '#161b22', 700: '#21262d', 600: '#30363d' },
+                        accent: { DEFAULT: '#58a6ff', dark: '#1f6feb' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0d1117; color: #e6edf3; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #161b22; }
+        ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+        .nav-btn { transition: all 0.2s ease; }
+        .nav-btn.active, .nav-btn:hover { background-color: #1f3460; color: #58a6ff; border-left: 3px solid #58a6ff; }
+        .card { background-color: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+        .metric-card { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); border: 1px solid #1f3460; border-radius: 10px; padding: 15px; text-align: center; }
+        .btn-primary { background: linear-gradient(90deg, #1f4068, #1a1a2e); border: 1px solid #1f3460; color: #58a6ff; padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-primary:hover { background: #0f3460; color: #fff; box-shadow: 0 0 15px rgba(88, 166, 255, 0.3); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #30363d; color: #c9d1d9; }
+        th { background-color: #0d1117; color: #58a6ff; }
+        tr:hover td { background-color: #1a1f29; }
+        input[type="number"], select { background-color: #0d1117; border: 1px solid #30363d; color: #e6edf3; padding: 8px; border-radius: 6px; width: 100%; }
+        input[type="file"]::file-selector-button { background: #1f4068; color: #58a6ff; border: 1px solid #1f3460; padding: 8px; border-radius: 6px; cursor: pointer; margin-right: 10px; }
+        .section { display: none; }
+        .section.active { display: block; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar -->
+    <aside class="w-64 bg-dark-800 border-r border-dark-600 flex flex-col">
+        <div class="p-4 border-b border-dark-600 text-center">
+            <h2 class="text-xl font-bold text-accent">DecodeLabs</h2>
+            <p class="text-xs text-gray-500">AI Project 2</p>
+        </div>
+        <nav class="flex-1 p-4 space-y-2">
+            <button onclick="showSection('home')" class="nav-btn active w-full text-left p-3 rounded" id="nav-home">🏠 Home</button>
+            <button onclick="showSection('data')" class="nav-btn w-full text-left p-3 rounded" id="nav-data">📊 Data Upload</button>
+            <button onclick="showSection('preprocess')" class="nav-btn w-full text-left p-3 rounded" id="nav-preprocess">⚙️ Preprocessing</button>
+            <button onclick="showSection('train')" class="nav-btn w-full text-left p-3 rounded" id="nav-train">🤖 Model Training</button>
+            <button onclick="showSection('evaluate')" class="nav-btn w-full text-left p-3 rounded" id="nav-evaluate">📈 Evaluation</button>
+            <button onclick="showSection('predict')" class="nav-btn w-full text-left p-3 rounded" id="nav-predict">🔮 Predictions</button>
+        </nav>
+        <div class="p-4 text-xs text-gray-600 border-t border-dark-600 text-center">
+            © 2024 DecodeLabs
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto p-8">
+        
+        <!-- HOME -->
+        <div id="section-home" class="section active">
+            <div class="bg-gradient-to-r from-[#1a1a2e] via-[#16213e] to-[#0f3460] p-8 rounded-xl border border-[#1f3460] mb-8 text-center">
+                <h1 class="text-4xl font-bold text-white mb-2">🚀 AI Data Classification</h1>
+                <p class="text-accent text-lg">Project 2: Data Classification Using AI</p>
+            </div>
+            <div class="card">
+                <h2 class="text-2xl font-bold text-white mb-4">Welcome to the Team!</h2>
+                <p class="text-gray-300 mb-4">This application guides you through the complete process of building a Supervised Learning classification model.</p>
+                <h3 class="text-xl text-accent font-bold mt-6 mb-2">Project Pipeline:</h3>
+                <ul class="list-disc list-inside space-y-2 text-gray-400">
+                    <li>Load and understand a dataset</li>
+                    <li>Preprocess and scale features</li>
+                    <li>Split data into training and testing sets</li>
+                    <li>Train KNN and Logistic Regression algorithms</li>
+                    <li>Evaluate using Confusion Matrix & Accuracy</li>
+                </ul>
+                <p class="mt-6 text-accent font-bold">👉 Use the sidebar to navigate step-by-step.</p>
+            </div>
+        </div>
+
+        <!-- DATA UPLOAD -->
+        <div id="section-data" class="section">
+            <h2 class="text-2xl font-bold text-white mb-6">📊 Step 1: Data Upload</h2>
+            <div class="card mb-6">
+                <p class="text-gray-300 mb-4">Upload your CSV or generate the sample <strong class="text-accent">Loan Approval</strong> dataset.</p>
+                <div class="flex space-x-4 mb-6">
+                    <button onclick="generateSampleData()" class="btn-primary">Generate Sample Dataset</button>
+                    <label class="btn-primary inline-block cursor-pointer">
+                        Upload CSV
+                        <input type="file" accept=".csv" class="hidden" onchange="handleFileUpload(event)">
+                    </label>
+                </div>
+                <div id="data-table-container" class="overflow-x-auto"></div>
+            </div>
+        </div>
+
+        <!-- PREPROCESSING -->
+        <div id="section-preprocess" class="section">
+            <h2 class="text-2xl font-bold text-white mb-6">⚙️ Step 2: Preprocessing & Split</h2>
+            <div class="card">
+                <div class="grid grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label class="text-gray-400 block mb-2">Target Variable</label>
+                        <select id="target-col" onchange="updatePreprocessView()"></select>
+                    </div>
+                    <div>
+                        <label class="text-gray-400 block mb-2">Test Size: <span id="test-size-val">20</span>%</label>
+                        <input type="range" id="test-size" min="10" max="40" value="20" oninput="document.getElementById('test-size-val').innerText=this.value">
+                    </div>
+                </div>
+                <button onclick="preprocessData()" class="btn-primary">Preprocess & Split Data</button>
+                <div id="preprocess-results" class="mt-6"></div>
+            </div>
+        </div>
+
+        <!-- TRAINING -->
+        <div id="section-train" class="section">
+            <h2 class="text-2xl font-bold text-white mb-6">🤖 Step 3: Model Training</h2>
+            <div class="card">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div class="p-4 border border-dark-600 rounded-lg">
+                        <label class="flex items-center space-x-2 mb-4 cursor-pointer">
+                            <input type="checkbox" id="chk-knn" checked class="w-5 h-5 accent-[#58a6ff]">
+                            <span class="text-white font-bold">K-Nearest Neighbors (KNN)</span>
+                        </label>
+                        <label class="text-gray-400 block mb-2">Number of Neighbors (K)</label>
+                        <input type="number" id="knn-k" value="5" min="1" max="20">
+                    </div>
+                    <div class="p-4 border border-dark-600 rounded-lg">
+                        <label class="flex items-center space-x-2 mb-4 cursor-pointer">
+                            <input type="checkbox" id="chk-logreg" checked class="w-5 h-5 accent-[#58a6ff]">
+                            <span class="text-white font-bold">Logistic Regression</span>
+                        </label>
+                        <label class="text-gray-400 block mb-2">Iterations</label>
+                        <input type="number" id="logreg-iter" value="1000" min="100" max="5000" step="100">
+                    </div>
+                </div>
+                <button onclick="trainModels()" class="btn-primary">Train Selected Models</button>
+                <div id="train-status" class="mt-6 text-green-400 font-bold"></div>
+            </div>
+        </div>
+
+        <!-- EVALUATE -->
+        <div id="section-evaluate" class="section">
+            <h2 class="text-2xl font-bold text-white mb-6">📈 Step 4: Model Evaluation</h2>
+            <div id="eval-container" class="space-y-6">
+                <p class="text-gray-400">Please train a model first.</p>
+            </div>
+        </div>
+
+        <!-- PREDICTIONS -->
+        <div id="section-predict" class="section">
+            <h2 class="text-2xl font-bold text-white mb-6">🔮 Step 5: Make Predictions</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="card">
+                    <h3 class="text-xl text-white mb-4">Input Features</h3>
+                    <div id="predict-inputs" class="space-y-4"></div>
+                    <div class="mt-4">
+                        <label class="text-gray-400 block mb-2">Select Model</label>
+                        <select id="predict-model"></select>
+                    </div>
+                    <button onclick="makePrediction()" class="btn-primary mt-6 w-full">Predict</button>
+                </div>
+                <div>
+                    <div id="prediction-result" class="card min-h-[200px] flex items-center justify-center text-gray-500">
+                        Results will appear here...
+                    </div>
+                    <div class="card mt-6 hidden" id="proba-chart-container">
+                        <h3 class="text-lg text-white mb-4">Probabilities</h3>
+                        <canvas id="proba-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Global State
+        let state = {
+            rawCsv: [],
+            headers: [],
+            targetCol: '',
+            X_train: [], X_test: [], y_train: [], y_test: [],
+            featureNames: [],
+            models: {},
+            minMax: {} // for scaling
+        };
+
+        // Navigation
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`section-${id}`).classList.add('active');
+            document.getElementById(`nav-${id}`).classList.add('active');
+        }
+
+        // 1. Generate Data
+        function generateSampleData() {
+            let csv = "Age,Income,Education_Years,Credit_Score,Loan_Approval\n";
+            for(let i=0; i<200; i++){
+                let age = Math.floor(Math.random() * (65 - 18) + 18);
+                let income = Math.floor(Math.random() * (120000 - 20000) + 20000);
+                let edu = Math.floor(Math.random() * (22 - 8) + 8);
+                let credit = Math.floor(Math.random() * (850 - 300) + 300);
+                let risk = (age*0.3 + income*0.0005 + edu*0.2 + credit*0.01)/100;
+                let approved = risk > 1.5 ? 1 : 0;
+                csv += `${age},${income},${edu},${credit},${approved}\n`;
+            }
+            parseAndRender(csv);
+        }
+
+        // 1. Upload Data
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            Papa.parse(file, {
+                complete: function(results) {
+                    parseAndRender(Papa.unparse(results.data));
+                }
+            });
+        }
+
+        function parseAndRender(csvString) {
+            let parsed = Papa.parse(csvString, { header: true, dynamicTyping: true });
+            state.rawCsv = parsed.data.filter(row => Object.values(row).every(v => v !== null && v !== ''));
+            state.headers = parsed.meta.fields;
+            
+            let tableHtml = `<table><thead><tr>${state.headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>`;
+            state.rawCsv.slice(0, 10).forEach(row => {
+                tableHtml += `<tr>${state.headers.map(h=>`<td>${row[h]}</td>`).join('')}</tr>`;
+            });
+            tableHtml += `</tbody></table>`;
+            document.getElementById('data-table-container').innerHTML = tableHtml;
+            
+            updateTargetDropdown();
+            showSection('data');
+            alert("✅ Dataset Loaded Successfully!");
+        }
+
+        function updateTargetDropdown() {
+            let sel = document.getElementById('target-col');
+            sel.innerHTML = state.headers.map(h => `<option value="${h}">${h}</option>`).join('');
+            state.targetCol = state.headers[state.headers.length - 1]; // Default to last col
+            sel.value = state.targetCol;
+        }
+        function updatePreprocessView() {
+            state.targetCol = document.getElementById('target-col').value;
+        }
+
+        // 2. Preprocess
+        function preprocessData() {
+            if(state.rawCsv.length === 0) return alert("Load data first!");
+            state.targetCol = document.getElementById('target-col').value;
+            let testSize = parseInt(document.getElementById('test-size').value) / 100;
+
+            // Separate X and Y
+            let X = [], y = [];
+            state.featureNames = state.headers.filter(h => h !== state.targetCol);
+            
+            // Calculate Min-Max for scaling
+            state.minMax = {};
+            state.featureNames.forEach(f => {
+                let vals = state.rawCsv.map(r => parseFloat(r[f]));
+                state.minMax[f] = { min: Math.min(...vals), max: Math.max(...vals) };
+            });
+
+            state.rawCsv.forEach(row => {
+                let scaledRow = state.featureNames.map(f => {
+                    let min = state.minMax[f].min, max = state.minMax[f].max;
+                    return max === min ? 0 : (parseFloat(row[f]) - min) / (max - min);
+                });
+                X.push(scaledRow);
+                y.push(parseFloat(row[state.targetCol]));
+            });
+
+            // Shuffle and Split
+            let indices = Array.from({length: X.length}, (_, i) => i);
+            for (let i = indices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [indices[i], indices[j]] = [indices[j], indices[i]];
+            }
+            
+            let splitIdx = Math.floor(X.length * (1 - testSize));
+            state.X_train = indices.slice(0, splitIdx).map(i => X[i]);
+            state.y_train = indices.slice(0, splitIdx).map(i => y[i]);
+            state.X_test = indices.slice(splitIdx).map(i => X[i]);
+            state.y_test = indices.slice(splitIdx).map(i => y[i]);
+
+            document.getElementById('preprocess-results').innerHTML = `
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="metric-card"><h3 class="text-2xl text-accent">${state.X_train.length}</h3><p class="text-gray-400">Training Samples</p></div>
+                    <div class="metric-card"><h3 class="text-2xl text-accent">${state.X_test.length}</h3><p class="text-gray-400">Testing Samples</p></div>
+                </div>
+            `;
+            alert("✅ Data Preprocessed & Split!");
+        }
+
+        // 3. Train Models
+        function trainModels() {
+            if(state.X_train.length === 0) return alert("Preprocess data first!");
+            document.getElementById('train-status').innerText = "⏳ Training...";
+            state.models = {};
+
+            setTimeout(() => {
+                if(document.getElementById('chk-knn').checked) {
+                    let k = parseInt(document.getElementById('knn-k').value);
+                    state.models['KNN'] = new ML.KNN(state.X_train, state.y_train, { k: k });
+                }
+                if(document.getElementById('chk-logreg').checked) {
+                    let iter = parseInt(document.getElementById('logreg-iter').value);
+                    state.models['Logistic Regression'] = new ML.LogisticRegression({ numSteps: iter, stepSize: 0.01 });
+                    state.models['Logistic Regression'].train(state.X_train, state.y_train);
+                }
+                document.getElementById('train-status').innerText = "✅ Models Trained Successfully!";
+                populatePredictDropdown();
+            }, 500); // Timeout to allow UI to update
+        }
+
+        // 4. Evaluate
+        function renderEvaluation() {
+            if(Object.keys(state.models).length === 0) return;
+            let container = document.getElementById('eval-container');
+            container.innerHTML = '';
+            
+            let accuracies = {};
+
+            Object.keys(state.models).forEach(name => {
+                let predictions = state.X_test.map(x => {
+                    if(name === 'KNN') return state.models[name].predict(x);
+                    return state.models[name].predict(x)[0];
+                });
+
+                // Calculate Accuracy
+                let correct = predictions.filter((p, i) => p === state.y_test[i]).length;
+                let accuracy = correct / state.y_test.length;
+                accuracies[name] = accuracy;
+
+                // Confusion Matrix Logic
+                let classes = [...new Set(state.y_test)].sort((a,b) => a-b);
+                let cm = Array(classes.length).fill(0).map(() => Array(classes.length).fill(0));
+                predictions.forEach((p, i) => {
+                    let actualIdx = classes.indexOf(state.y_test[i]);
+                    let predIdx = classes.indexOf(p);
+                    cm[actualIdx][predIdx]++;
+                });
+
+                // Render Card for Model
+                let cardId = name.replace(/\s/g, '');
+                container.innerHTML += `
+                    <div class="card">
+                        <h3 class="text-xl text-white mb-4">${name} (Accuracy: ${accuracy.toFixed(4)})</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div style="height: 250px; position: relative;">
+                                <canvas id="cm-${cardId}"></canvas>
+                            </div>
+                            <div>
+                                <h4 class="text-accent mb-2">Classification Report</h4>
+                                <table>
+                                    <tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th></tr>
+                                    ${classes.map((c, idx) => {
+                                        let tp = cm[idx][idx];
+                                        let fp = cm.reduce((sum, row, rIdx) => rIdx !== idx ? sum + row[idx] : sum, 0);
+                                        let fn = cm[idx].reduce((sum, val, cIdx) => cIdx !== idx ? sum + val : sum, 0);
+                                        let prec = tp + fp === 0 ? 0 : tp / (tp + fp);
+                                        let rec = tp + fn === 0 ? 0 : tp / (tp + fn);
+                                        let f1 = prec + rec === 0 ? 0 : 2 * (prec * rec) / (prec + rec);
+                                        return `<tr><td>${c}</td><td>${prec.toFixed(2)}</td><td>${rec.toFixed(2)}</td><td>${f1.toFixed(2)}</td></tr>`;
+                                    }).join('')}
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Draw Chart after DOM update
+                setTimeout(() => drawCMChart(`cm-${cardId}`, cm, classes, name), 100);
+            });
+
+            // Accuracy Comparison Chart
+            container.innerHTML = `<div class="card"><h3 class="text-xl text-white mb-4">Model Comparison</h3><div style="height: 300px; position: relative;"><canvas id="acc-chart"></canvas></div></div>` + container.innerHTML;
+            
+            setTimeout(() => {
+                let ctx = document.getElementById('acc-chart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(accuracies),
+                        datasets: [{ label: 'Accuracy', data: Object.values(accuracies), backgroundColor: ['#1f6feb', '#58a6ff'] }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true, max: 1, ticks: { color: '#c9d1d9' }, grid: { color: '#21262d' } }, x: { ticks: { color: '#c9d1d9' }, grid: { display: false } } },
+                        plugins: { legend: { labels: { color: '#e6edf3' } } }
+                    }
+                });
+            }, 100);
+        }
+
+        function drawCMChart(canvasId, cm, classes, title) {
+            let ctx = document.getElementById(canvasId).getContext('2d');
+            // Flatten CM for heatmap representation using stacked bar or just matrix visual
+            let data = [];
+            classes.forEach((c1, i) => {
+                classes.forEach((c2, j) => {
+                    data.push({ x: `Pred: ${c2}`, y: `True: ${c1}`, v: cm[i][j] });
+                });
+            });
+            
+            new Chart(ctx, {
+                type: 'matrix', // Fallback to bar if matrix isn't supported natively without plugin, using standard bar for safety
+                data: {
+                    labels: classes.map(c => `Class ${c}`),
+                    datasets: classes.map((c, i) => ({
+                        label: `True ${c}`,
+                        data: cm[i],
+                        backgroundColor: '#1f6feb'
+                    }))
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, indexAxis: 'x',
+                    scales: { y: { beginAtZero: true, ticks: { color: '#c9d1d9' }, grid: { color: '#21262d' } }, x: { ticks: { color: '#c9d1d9' }, grid: { display: false } } },
+                    plugins: { legend: { labels: { color: '#e6edf3' } }, title: { display: true, text: 'Confusion Matrix', color: '#58a6ff' } }
+                }
+            });
+        }
+
+        // Observe Evaluate Section to trigger chart render
+        let evalObserver = new MutationObserver(() => {
+            if(document.getElementById('section-evaluate').classList.contains('active')) {
+                renderEvaluation();
+            }
+        });
+        evalObserver.observe(document.getElementById('section-evaluate'), { attributes: true, attributeFilter: ['class'] });
+
+
+        // 5. Predict
+        function populatePredictDropdown() {
+            let sel = document.getElementById('predict-model');
+            sel.innerHTML = Object.keys(state.models).map(m => `<option value="${m}">${m}</option>`).join('');
+            
+            let inputsDiv = document.getElementById('predict-inputs');
+            inputsDiv.innerHTML = state.featureNames.map(f => {
+                let min = state.minMax[f].min, max = state.minMax[f].max;
+                let def = Math.floor((min + max) / 2);
+                return `<div><label class="text-gray-400 block mb-1">${f} (Min:${min}, Max:${max})</label><input type="number" id="pred-${f}" value="${def}" min="${min}" max="${max}"></div>`;
+            }).join('');
+        }
+
+        function makePrediction() {
+            let modelName = document.getElementById('predict-model').value;
+            if(!modelName) return alert("Train a model first!");
+            
+            // Get inputs, scale them
+            let scaledInputs = state.featureNames.map(f => {
+                let val = parseFloat(document.getElementById(`pred-${f}`).value);
+                let min = state.minMax[f].min, max = state.minMax[f].max;
+                return max === min ? 0 : (val - min) / (max - min);
+            });
+
+            let pred;
+            let proba = null;
+            if(modelName === 'KNN') {
+                pred = state.models[modelName].predict(scaledInputs);
+                // KNN doesn't give probabilities easily in ml.js without custom code, skipping proba chart for KNN
+            } else {
+                let res = state.models[modelName].predict(scaledInputs);
+                pred = res[0];
+                proba = res[1]; // LogReg returns [class, probabilities]
+            }
+
+            document.getElementById('prediction-result').innerHTML = `
+                <div class="text-center w-full">
+                    <h3 class="text-accent text-xl mb-4">🔮 Prediction Result</h3>
+                    <p class="text-gray-300 text-lg mb-2">Model: <strong class="text-white">${modelName}</strong></p>
+                    <p class="text-gray-300 text-lg mb-2">Target: <strong class="text-white">${state.targetCol}</strong></p>
+                    <p class="text-4xl font-bold text-white mt-4">${pred}</p>
+                </div>
+            `;
+
+            // Draw Probabilities if Logistic Regression
+            if(proba) {
+                let classes = Object.keys(proba);
+                let values = Object.values(proba);
+                document.getElementById('proba-chart-container').classList.remove('hidden');
+                
+                let ctx = document.getElementById('proba-chart').getContext('2d');
+                if(window.myProbaChart) window.myProbaChart.destroy();
+                window.myProbaChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: classes,
+                        datasets: [{ label: 'Probability', data: values, backgroundColor: ['#1f6feb', '#58a6ff'] }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: { y: { beginAtZero: true, max: 1, ticks: { color: '#c9d1d9' }, grid: { color: '#21262d' } }, x: { ticks: { color: '#c9d1d9' }, grid: { display: false } } },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            } else {
+                document.getElementById('proba-chart-container').classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
